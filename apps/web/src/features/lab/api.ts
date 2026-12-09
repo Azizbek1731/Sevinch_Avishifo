@@ -1,4 +1,5 @@
 import type {
+  ApproveLabOrderInput,
   Biomaterial,
   CreateLabOrderInput,
   CreateLabTestInput,
@@ -68,8 +69,11 @@ export const labApi = {
   enterResults: (itemId: string, body: EnterLabResultsInput): Promise<ApiResult<LabOrderDetail>> =>
     api.post<LabOrderDetail>(`/lab-orders/items/${itemId}/results`, body),
 
-  approve: (id: string): Promise<ApiResult<LabOrderDetail>> =>
-    api.post<LabOrderDetail>(`/lab-orders/${id}/approve`),
+  reopen: (id: string): Promise<ApiResult<LabOrderDetail>> =>
+    api.post<LabOrderDetail>(`/lab-orders/${id}/reopen`),
+
+  approve: (id: string, body: ApproveLabOrderInput = {}): Promise<ApiResult<LabOrderDetail>> =>
+    api.post<LabOrderDetail>(`/lab-orders/${id}/approve`, body),
 
   deliver: (id: string): Promise<ApiResult<LabOrderDetail>> =>
     api.post<LabOrderDetail>(`/lab-orders/${id}/deliver`),

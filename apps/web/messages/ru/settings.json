@@ -167,7 +167,13 @@
     "email": "Email",
     "password": "Пароль",
     "newPassword": "Новый пароль (необязательно)",
+    "confirmPassword": "Подтвердите пароль",
     "passwordHint": "Минимум 8 символов",
+    "passwordMismatch": "Пароли не совпадают",
+    "resetPassword": "Сбросить пароль",
+    "resetPasswordTitle": "Сброс пароля",
+    "resetPasswordDesc": "Задайте новый пароль для {name}. Сеансы со старым паролем будут закрыты.",
+    "passwordReset": "Пароль обновлён",
     "role": "Должность",
     "roles": {
       "CLINIC_OWNER": "Владелец клиники",

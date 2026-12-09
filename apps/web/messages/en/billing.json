@@ -243,6 +243,9 @@
     "empty": "No outstanding services.",
     "limit": "Select up to 100 bills per payment.",
     "recoveryHint": "The payment response was not received. Retry to check the payment and retrieve its receipt. Repeating this request will not create a duplicate payment.",
-    "recoverReceipt": "Check payment and retrieve receipt"
+    "recoverReceipt": "Check payment and retrieve receipt",
+    "cancelTitle": "Cancel these invoices?",
+    "cancelDesc": "{count} unpaid invoice(s) for {name} will be cancelled. The services can be billed again later.",
+    "cancelDone": "{count} invoice(s) cancelled"
   }
 }

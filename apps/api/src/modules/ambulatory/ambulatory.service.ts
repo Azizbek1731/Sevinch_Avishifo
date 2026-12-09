@@ -622,31 +622,54 @@ export class AmbulatoryService {
     return this.getById(id, user, branchId);
   }
 
-  /** A card opened by mistake can go while nothing was sent from it. */
-  async remove(id: string, user: AuthUser, branchId: string): Promise<{ id: string }> {
+  /**
+   * Removes the card from the ambulatory list for good. Lab / UZI / therapy
+   * that already went to an invoice stays on the patient; unpaid lines on the
+   * card are dropped with it.
+   */
+  async remove(
+    id: string,
+    user: AuthUser,
+    branchId: string,
+  ): Promise<{ id: string; invoicedKept: number }> {
     const found = await this.requireCase(id, user, branchId);
-    await this.prisma.db.$transaction(async (tx) => {
+    const invoicedKept = await this.prisma.db.$transaction(async (tx) => {
       await this.lockCase(tx, id);
-      const [lab, uzi, services] = await Promise.all([
-        tx.labOrder.count({ where: { ambulatoryCaseId: id } }),
-        tx.clinicalOrder.count({ where: { ambulatoryCaseId: id } }),
-        tx.chargeItem.count({ where: { ambulatoryCaseId: id } }),
-      ]);
-      if (lab + uzi + services > 0)
-        throw new AppException(
-          ErrorCode.VALIDATION_ERROR,
-          'Kartadan yo‘llanma yuborilgan — o‘chirib bo‘lmaydi, yakunlang.',
-          409,
-        );
+      const clinicId = TenantContext.requireClinicId();
+      await tx.$queryRaw`
+        SELECT "id" FROM "ChargeItem"
+        WHERE "ambulatoryCaseId" = ${id} AND "clinicId" = ${clinicId}
+        ORDER BY "id" FOR UPDATE`;
+      const kept = await tx.chargeItem.count({
+        where: { ambulatoryCaseId: id, OR: [{ status: 'INVOICED' }, { invoiceLineId: { not: null } }] },
+      });
+      await tx.labOrder.updateMany({ where: { ambulatoryCaseId: id }, data: { ambulatoryCaseId: null } });
+      await tx.clinicalOrder.updateMany({
+        where: { ambulatoryCaseId: id },
+        data: { ambulatoryCaseId: null },
+      });
+      await tx.chargeItem.deleteMany({
+        where: {
+          ambulatoryCaseId: id,
+          status: { not: 'INVOICED' },
+          invoiceLineId: null,
+        },
+      });
+      await tx.chargeItem.updateMany({
+        where: { ambulatoryCaseId: id },
+        data: { ambulatoryCaseId: null },
+      });
       await tx.ambulatoryCase.delete({ where: { id } });
+      return kept;
     });
     await this.audit.log({
       action: AuditAction.DELETE,
       entity: 'AmbulatoryCase',
       entityId: id,
       before: this.map(found),
+      after: { invoicedKept },
     });
-    return { id };
+    return { id, invoicedKept };
   }
 
   async getById(id: string, user: AuthUser, branchId: string): Promise<Record<string, unknown>> {

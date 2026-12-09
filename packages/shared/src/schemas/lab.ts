@@ -161,6 +161,12 @@ export const enterLabResultsSchema = z
   });
 export type EnterLabResultsInput = z.infer<typeof enterLabResultsSchema>;
 
+/** Finalize after amending a previously signed report — reason is required. */
+export const approveLabOrderSchema = z.object({
+  reason: z.string().trim().min(3).max(2000).optional(),
+});
+export type ApproveLabOrderInput = z.infer<typeof approveLabOrderSchema>;
+
 export const labOrderQuerySchema = paginationQuerySchema.extend({
   status: z.nativeEnum(LabOrderStatus).optional(),
   branchId: idSchema.optional(),

@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import { ChangePasswordCard } from './change-password-card';
 
 /** Public bot handle — the link a user follows to bind their chat. */
 const BOT_USERNAME = process.env.NEXT_PUBLIC_TELEGRAM_BOT ?? 'AviShifoBot';
@@ -133,6 +134,8 @@ export function SecurityPage() {
             ) : null}
           </CardContent>
         </Card>
+
+        <ChangePasswordCard />
       </div>
     </div>
   );

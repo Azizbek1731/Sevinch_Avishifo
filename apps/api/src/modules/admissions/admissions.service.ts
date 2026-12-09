@@ -335,7 +335,14 @@ export class AdmissionsService {
    * the charges this stay raised and never billed are cancelled with it, along
    * with the treatment sheet and rounds, which mean nothing without the stay.
    */
-  async remove(id: string): Promise<{ id: string; invoicedKept: number }> {
+  async remove(id: string, user?: AuthUser): Promise<{ id: string; invoicedKept: number }> {
+    if (user?.role === 'DOCTOR') {
+      throw new AppException(
+        ErrorCode.FORBIDDEN,
+        'Yotqizishni o‘chirish klinik amal emas',
+        403,
+      );
+    }
     const invoicedKept = await this.prisma.db.$transaction(async (tx) => {
       const a = await this.lockAdmission(tx, id);
       if (await tx.surgeryCase.count({ where: { admissionId: id } })) {

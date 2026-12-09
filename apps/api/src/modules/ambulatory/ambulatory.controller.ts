@@ -163,7 +163,7 @@ export class AmbulatoryController {
     @Param('id') id: string,
     @CurrentUser() user: AuthUser,
     @ActiveBranch() branchId: string,
-  ): Promise<{ id: string }> {
+  ): Promise<{ id: string; invoicedKept: number }> {
     return this.ambulatory.remove(id, user, branchId);
   }
 

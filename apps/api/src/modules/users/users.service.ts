@@ -282,7 +282,11 @@ export class UsersService {
     });
 
     // Archiving through PATCH /users/:id behaves the same as the status endpoint.
-    if (input.status === UserStatus.ARCHIVED && existing.status !== UserStatus.ARCHIVED) {
+    // A password reset must also kick live sessions so the old password cannot stay in use.
+    if (
+      passwordHash !== undefined ||
+      (input.status === UserStatus.ARCHIVED && existing.status !== UserStatus.ARCHIVED)
+    ) {
       await this.revokeSessions(id);
     }
 
@@ -462,7 +466,7 @@ export class UsersService {
     }
   }
 
-  /** Revoke every live session of a user (used when a user is archived). */
+  /** Revoke every live session of a user (archive or password reset). */
   private async revokeSessions(userId: string): Promise<void> {
     // AuthSession has no clinicId column (platform-level model); the target
     // user was already verified to belong to the current clinic.

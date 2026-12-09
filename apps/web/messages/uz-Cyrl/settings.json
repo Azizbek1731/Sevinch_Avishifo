@@ -167,7 +167,13 @@
     "email": "Email",
     "password": "Парол",
     "newPassword": "Янги парол (ихтиёрий)",
+    "confirmPassword": "Паролни тасдиқланг",
     "passwordHint": "Камида 8 та белги",
+    "passwordMismatch": "Пароллар мос келмади",
+    "resetPassword": "Паролни тиклаш",
+    "resetPasswordTitle": "Паролни тиклаш",
+    "resetPasswordDesc": "{name} учун янги парол белгиланг. Эски парол билан очилган сессиялар ёпилади.",
+    "passwordReset": "Парол янгиланди",
     "role": "Лавозим",
     "roles": {
       "CLINIC_OWNER": "Клиника эгаси",

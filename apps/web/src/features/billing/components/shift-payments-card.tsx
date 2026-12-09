@@ -109,10 +109,8 @@ export function ShiftPaymentsCard() {
                   </Button>
                 ) : null}
                 {!voided && can('payments.void') ? (
-                  <VoidPaymentButton payment={p} />
-                ) : (
-                  <span className="w-9" />
-                )}
+                  <VoidPaymentButton payment={p} labeled />
+                ) : null}
               </li>
             );
           })}

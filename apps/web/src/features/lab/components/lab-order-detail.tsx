@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   FileDown,
   FlaskConical,
+  Pencil,
   Play,
   Printer,
   Syringe,
@@ -37,11 +38,14 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   useApproveOrder,
   useDeliverOrder,
   useHasPermission,
   useLabOrder,
+  useReopenOrder,
   useSetOrderContext,
   useUpdateOrderStatus,
 } from '../hooks';
@@ -71,12 +75,14 @@ export function LabOrderDetail({ id }: { id: string }) {
 
   const orderQuery = useLabOrder(id);
   const updateStatus = useUpdateOrderStatus();
+  const reopen = useReopenOrder();
   const approve = useApproveOrder();
   const deliver = useDeliverOrder();
   const setContext = useSetOrderContext();
   const [approveOpen, setApproveOpen] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [deliverOpen, setDeliverOpen] = useState(false);
+  const [amendReason, setAmendReason] = useState('');
   const pdfPrinted = usePdfPrinted('lab', id);
 
   useSocketEvent('lab.order.updated', (p) => {
@@ -117,13 +123,22 @@ export function LabOrderDetail({ id }: { id: string }) {
   }
 
   const readyToSign = order.items.some((it) => it.complete);
+  const amending = Boolean(order.amending);
   const signed =
-    order.status === LabOrderStatus.APPROVED || order.status === LabOrderStatus.DELIVERED;
-  const locked = LOCKED_STATUSES.includes(order.status) || !order.canWork;
+    !amending &&
+    (order.status === LabOrderStatus.APPROVED || order.status === LabOrderStatus.DELIVERED);
+  const locked =
+    (!amending && LOCKED_STATUSES.includes(order.status)) || !order.canWork;
   const resultEntryLocked = locked || order.status === LabOrderStatus.ORDERED;
   const signedAt = order.items.find((item) => item.result?.approvedAt)?.result?.approvedAt;
   const canSignResults =
     order.status === LabOrderStatus.RESULTED || order.status === LabOrderStatus.IN_PROGRESS;
+  const canReopen =
+    canApprove &&
+    order.canWork &&
+    !amending &&
+    (order.status === LabOrderStatus.APPROVED || order.status === LabOrderStatus.DELIVERED);
+  const amendReasonOk = amendReason.trim().length >= 3;
 
   return (
     <div className="space-y-4">
@@ -157,13 +172,26 @@ export function LabOrderDetail({ id }: { id: string }) {
             {t('actionStart')}
           </Button>
         ) : null}
-        {canApprove && order.canWork && canSignResults && readyToSign ? (
-          <Button disabled={approve.isPending} onClick={() => setApproveOpen(true)}>
-            <CheckCircle2 className="h-4 w-4" />
-            {t('approve')}
+        {canReopen ? (
+          <Button
+            variant="outline"
+            disabled={reopen.isPending}
+            onClick={() => reopen.mutate(id)}
+          >
+            <Pencil className="h-4 w-4" />
+            {t('editResults')}
           </Button>
         ) : null}
-        {canWrite && order.status === LabOrderStatus.APPROVED ? (
+        {canApprove && order.canWork && canSignResults && readyToSign ? (
+          <Button
+            disabled={approve.isPending || (amending && !amendReasonOk)}
+            onClick={() => setApproveOpen(true)}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            {amending ? t('finalizeAmendment') : t('approve')}
+          </Button>
+        ) : null}
+        {canWrite && order.status === LabOrderStatus.APPROVED && !amending ? (
           <Button disabled={deliver.isPending} onClick={() => setDeliverOpen(true)}>
             <CheckCheck className="h-4 w-4" />
             {t('deliver')}
@@ -248,6 +276,29 @@ export function LabOrderDetail({ id }: { id: string }) {
         <p className="rounded-md border border-success/30 bg-success/5 p-3 text-sm">
           {t('signedResultHint', { date: formatTz(signedAt) })}
         </p>
+      ) : null}
+      {amending ? (
+        <Card className="border-warning/50 bg-warning/5">
+          <CardContent className="space-y-3 py-4">
+            <div>
+              <p className="font-semibold">{t('amendBannerTitle')}</p>
+              <p className="text-sm text-muted-foreground">{t('amendBannerHint')}</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lab-amend-reason">{t('amendReason')}</Label>
+              <Textarea
+                id="lab-amend-reason"
+                value={amendReason}
+                onChange={(event) => setAmendReason(event.target.value)}
+                placeholder={t('amendReasonPlaceholder')}
+                rows={3}
+              />
+              {amendReason.trim().length > 0 && !amendReasonOk ? (
+                <p className="text-xs text-destructive">{t('amendReasonRequired')}</p>
+              ) : null}
+            </div>
+          </CardContent>
+        </Card>
       ) : null}
       {!locked && order.status === LabOrderStatus.ORDERED ? (
         <p className="text-sm text-muted-foreground">{t('collectBeforeResults')}</p>
@@ -341,11 +392,21 @@ export function LabOrderDetail({ id }: { id: string }) {
       <ConfirmDialog
         open={approveOpen}
         onOpenChange={setApproveOpen}
-        title={t('approveConfirmTitle')}
-        description={t('approveConfirmDesc')}
-        confirmLabel={t('approve')}
+        title={amending ? t('finalizeAmendmentTitle') : t('approveConfirmTitle')}
+        description={amending ? t('finalizeAmendmentDesc') : t('approveConfirmDesc')}
+        confirmLabel={amending ? t('finalizeAmendment') : t('approve')}
         cancelLabel={tc('cancel')}
-        onConfirm={() => approve.mutate(id)}
+        onConfirm={() => {
+          approve.mutate(
+            { id, reason: amending ? amendReason.trim() : undefined },
+            {
+              onSuccess: () => {
+                setAmendReason('');
+                setApproveOpen(false);
+              },
+            },
+          );
+        }}
       />
       <ConfirmDialog
         open={deliverOpen}

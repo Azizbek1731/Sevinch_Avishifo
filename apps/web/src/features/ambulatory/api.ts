@@ -125,7 +125,7 @@ export const ambulatoryApi = {
     api.patch<AmbulatoryCaseDetail>(`/ambulatory/${id}`, body),
   close: (id: string) => api.post<AmbulatoryCaseDetail>(`/ambulatory/${id}/close`),
   reopen: (id: string) => api.post<AmbulatoryCaseDetail>(`/ambulatory/${id}/reopen`),
-  remove: (id: string) => api.delete<{ id: string }>(`/ambulatory/${id}`),
+  remove: (id: string) => api.delete<{ id: string; invoicedKept: number }>(`/ambulatory/${id}`),
   sendLab: (id: string, body: AmbulatoryLabOrderInput) =>
     api.post<AmbulatoryCaseDetail>(`/ambulatory/${id}/lab`, body),
   sendUzi: (id: string, body: AmbulatoryUziOrderInput) =>

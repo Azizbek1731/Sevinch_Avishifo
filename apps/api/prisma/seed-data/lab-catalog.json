@@ -9393,6 +9393,138 @@
      ]
     },
     {
+     "code": "VITAMIN_C",
+     "nameRu": "Витамин C (аскорбиновая кислота)",
+     "nameEn": "Vitamin C (Ascorbic Acid)",
+     "nameUz": "C vitamini (askorbin kislota)",
+     "unit": "mmol/L",
+     "valueType": "TEXT",
+     "note": "Анализаторная тест-полоска (Vc). Присутствие мешает другим реакциям полоски",
+     "ranges": [
+      {
+       "gender": null,
+       "ageMinDays": null,
+       "ageMaxDays": null,
+       "state": null,
+       "low": null,
+       "high": null,
+       "criticalLow": null,
+       "criticalHigh": null,
+       "textNorm": "Отрицательно / 0",
+       "label": null,
+       "note": null
+      }
+     ]
+    },
+    {
+     "code": "MICROALBUMIN",
+     "nameRu": "Микроальбумин (MA)",
+     "nameEn": "Microalbumin (MA)",
+     "nameUz": "Mikroalbumin (MA)",
+     "unit": "mg/L",
+     "valueType": "NUMERIC",
+     "note": "Анализаторная тест-полоска (MA)",
+     "ranges": [
+      {
+       "gender": null,
+       "ageMinDays": null,
+       "ageMaxDays": null,
+       "state": null,
+       "low": null,
+       "high": 20,
+       "criticalLow": null,
+       "criticalHigh": null,
+       "textNorm": null,
+       "label": null,
+       "note": "< 20.0 мг/л"
+      }
+     ]
+    },
+    {
+     "code": "CALCIUM",
+     "nameRu": "Кальций (Ca)",
+     "nameEn": "Calcium (Ca)",
+     "nameUz": "Kalsiy (Ca)",
+     "unit": "mmol/L",
+     "valueType": "NUMERIC",
+     "note": "Анализаторная тест-полоска (Ca), разовая моча",
+     "ranges": [
+      {
+       "gender": null,
+       "ageMinDays": null,
+       "ageMaxDays": null,
+       "state": null,
+       "low": null,
+       "high": 1,
+       "criticalLow": null,
+       "criticalHigh": null,
+       "textNorm": null,
+       "label": null,
+       "note": "по шкале анализатора, ориентир ≤ 1.0 ммоль/л"
+      }
+     ]
+    },
+    {
+     "code": "CREATININE",
+     "nameRu": "Креатинин (CR)",
+     "nameEn": "Creatinine (CR)",
+     "nameUz": "Kreatinin (CR)",
+     "unit": "mmol/L",
+     "valueType": "NUMERIC",
+     "note": "Анализаторная тест-полоска (CR); используется для расчёта ACR",
+     "ranges": []
+    },
+    {
+     "code": "ACR",
+     "nameRu": "Соотношение альбумин/креатинин (ACR)",
+     "nameEn": "Albumin-to-Creatinine Ratio (ACR)",
+     "nameUz": "Albumin/kreatinin nisbati (ACR)",
+     "unit": "mg/mmol",
+     "valueType": "NUMERIC",
+     "note": "Анализаторная тест-полоска (ACR). Норма — только А1",
+     "ranges": [
+      {
+       "gender": null,
+       "ageMinDays": null,
+       "ageMaxDays": null,
+       "state": null,
+       "low": null,
+       "high": 3,
+       "criticalLow": null,
+       "criticalHigh": null,
+       "textNorm": null,
+       "label": "Норма (А1)",
+       "note": "< 3.0 мг/ммоль (< 30 мг/г)"
+      },
+      {
+       "gender": null,
+       "ageMinDays": null,
+       "ageMaxDays": null,
+       "state": null,
+       "low": 3,
+       "high": 30,
+       "criticalLow": null,
+       "criticalHigh": null,
+       "textNorm": null,
+       "label": "Микроальбуминурия (А2)",
+       "note": "3.0 - 30.0 мг/ммоль (30 - 300 мг/г)"
+      },
+      {
+       "gender": null,
+       "ageMinDays": null,
+       "ageMaxDays": null,
+       "state": null,
+       "low": 30,
+       "high": null,
+       "criticalLow": null,
+       "criticalHigh": null,
+       "textNorm": null,
+       "label": "Макроальбуминурия (А3)",
+       "note": "> 30.0 мг/ммоль (> 300 мг/г)"
+      }
+     ]
+    },
+    {
      "code": "SQUAMOUS_EPITHELIUM",
      "nameRu": "Эпителий плоский",
      "nameEn": "Squamous Epithelial Cells",

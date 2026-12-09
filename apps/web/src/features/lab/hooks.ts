@@ -189,14 +189,29 @@ export function useEnterResults() {
   });
 }
 
+export function useReopenOrder() {
+  const t = useTranslations('lab');
+  const onError = useApiErrorToast();
+  const invalidate = useInvalidateLab();
+  return useMutation({
+    mutationFn: (id: string) => labApi.reopen(id),
+    onSuccess: () => {
+      toast.success(t('amendOpened'));
+      void invalidate();
+    },
+    onError,
+  });
+}
+
 export function useApproveOrder() {
   const t = useTranslations('lab');
   const onError = useApiErrorToast();
   const invalidate = useInvalidateLab();
   return useMutation({
-    mutationFn: (id: string) => labApi.approve(id),
-    onSuccess: () => {
-      toast.success(t('orderApproved'));
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      labApi.approve(id, reason ? { reason } : {}),
+    onSuccess: (_res, vars) => {
+      toast.success(vars.reason ? t('amendmentSaved') : t('orderApproved'));
       void invalidate();
     },
     onError,

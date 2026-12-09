@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { localizedText } from '@/lib/localized';
 import { toast } from 'sonner';
-import { BadgeDollarSign, Plus, Trash2 } from 'lucide-react';
+import { BadgeDollarSign, Pencil, Plus, Trash2 } from 'lucide-react';
 import { CompensationType, formatUZS } from '@avishifo/shared';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DataTable } from '@/components/data-table';
@@ -34,6 +34,7 @@ export function CompensationTab({ userId }: { userId: string }) {
   const canWrite = can('payroll.write');
 
   const [addOpen, setAddOpen] = useState(false);
+  const [editing, setEditing] = useState<CompensationRuleRow | null>(null);
   const [deleting, setDeleting] = useState<CompensationRuleRow | null>(null);
 
   const query = useCompensationRules(userId);
@@ -128,15 +129,26 @@ export function CompensationTab({ userId }: { userId: string }) {
               id: 'actions',
               header: '',
               cell: ({ row }) => (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                  aria-label={t('actions.delete')}
-                  onClick={() => setDeleting(row.original)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex justify-end gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground"
+                    aria-label={t('actions.edit')}
+                    onClick={() => setEditing(row.original)}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                    aria-label={t('actions.delete')}
+                    onClick={() => setDeleting(row.original)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               ),
             },
           ] satisfies ColumnDef<CompensationRuleRow>[])
@@ -179,7 +191,19 @@ export function CompensationTab({ userId }: { userId: string }) {
         />
       )}
 
-      <CompensationRuleDialog doctorUserId={userId} open={addOpen} onOpenChange={setAddOpen} />
+      <CompensationRuleDialog
+        doctorUserId={userId}
+        open={addOpen}
+        onOpenChange={setAddOpen}
+      />
+      <CompensationRuleDialog
+        doctorUserId={userId}
+        open={editing !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null);
+        }}
+        rule={editing}
+      />
 
       <ConfirmDialog
         open={deleting !== null}

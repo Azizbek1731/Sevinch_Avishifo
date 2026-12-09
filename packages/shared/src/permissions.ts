@@ -176,6 +176,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'services.read',
     'services.write',
     'invoices.read',
+    'invoices.cancel',
+    'payments.create',
+    'refunds.create',
     'debts.read',
     'expenses.read',
     'expenses.write',
@@ -268,6 +271,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'admissions.read',
     'charges.read',
     'invoices.read',
+    // Wrong bill at the window: the cashier must cancel unpaid invoices
+    // without waiting for the owner — money never left the drawer.
+    'invoices.cancel',
     'payments.create',
     'payments.void',
     'refunds.create',

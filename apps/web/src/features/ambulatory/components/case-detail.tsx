@@ -693,9 +693,13 @@ export function CaseDetail({ caseId }: { caseId: string }) {
 
   const remove = useMutation({
     mutationFn: () => ambulatoryApi.remove(caseId),
-    onSuccess: () => {
+    onSuccess: (res) => {
       void queryClient.invalidateQueries({ queryKey: ['ambulatory'] });
-      toast.success(t('detail.removed'));
+      toast.success(
+        res.data.invoicedKept > 0
+          ? t('detail.removedKeptInvoiced', { count: res.data.invoicedKept })
+          : t('detail.removed'),
+      );
       router.push('/ambulatory');
     },
     onError: errorToast,
@@ -708,11 +712,6 @@ export function CaseDetail({ caseId }: { caseId: string }) {
   const isOpen = data.status === 'OPEN';
   const canWrite = can('ambulatory.write');
   const canSend = canWrite && isOpen && !data.activeStay;
-  const empty =
-    data.labOrders.length === 0 &&
-    data.uziOrders.length === 0 &&
-    data.consultations.length === 0 &&
-    data.services.length === 0;
   const hidePay = isDoctor || data.totals == null;
   const stats = hidePay
     ? []
@@ -775,16 +774,14 @@ export function CaseDetail({ caseId }: { caseId: string }) {
                 {t('detail.reopen')}
               </Button>
             )}
-            {empty ? (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setRemoveOpen(true)}
-                aria-label={t('detail.remove')}
-              >
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
-            ) : null}
+            <Button
+              variant="outline"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setRemoveOpen(true)}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              {t('detail.remove')}
+            </Button>
           </div>
         ) : null}
       </div>

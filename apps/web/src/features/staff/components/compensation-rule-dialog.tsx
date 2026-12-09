@@ -31,7 +31,7 @@ import {
 } from '@/components/ui/select';
 import { useEnumLabel } from '@/hooks/use-enum-label';
 import { tashkentToUtcIso, todayTashkent } from '@/lib/dates';
-import { sanitizeMoney, staffApi } from '../api';
+import { sanitizeMoney, staffApi, type CompensationRuleRow } from '../api';
 import { useApiErrorToast, useServiceCategoryOptions, useServiceOptions } from '../hooks';
 
 const COMPENSATION_TYPES: CompensationType[] = [
@@ -42,22 +42,31 @@ const COMPENSATION_TYPES: CompensationType[] = [
 
 type Scope = 'all' | 'service' | 'category';
 
+function dateOnly(iso: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})/.exec(iso);
+  return match?.[1] ?? todayTashkent();
+}
+
 export interface CompensationRuleDialogProps {
   doctorUserId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** When set, the dialog edits this rule instead of creating a new one. */
+  rule?: CompensationRuleRow | null;
 }
 
 export function CompensationRuleDialog({
   doctorUserId,
   open,
   onOpenChange,
+  rule = null,
 }: CompensationRuleDialogProps) {
   const t = useTranslations('staff');
   const locale = useLocale();
   const enumLabel = useEnumLabel();
   const errorToast = useApiErrorToast();
   const queryClient = useQueryClient();
+  const isEdit = rule !== null;
 
   const [scope, setScope] = useState<Scope>('all');
   const [effectiveDate, setEffectiveDate] = useState(() => todayTashkent());
@@ -77,6 +86,24 @@ export function CompensationRuleDialog({
 
   useEffect(() => {
     if (!open) return;
+    if (rule) {
+      const nextScope: Scope = rule.serviceId
+        ? 'service'
+        : rule.serviceCategoryId
+          ? 'category'
+          : 'all';
+      setScope(nextScope);
+      setEffectiveDate(dateOnly(rule.effectiveFrom));
+      form.reset({
+        doctorUserId,
+        type: rule.type,
+        value: rule.value,
+        serviceId: rule.serviceId ?? undefined,
+        serviceCategoryId: rule.serviceCategoryId ?? undefined,
+        effectiveFrom: rule.effectiveFrom,
+      });
+      return;
+    }
     setScope('all');
     setEffectiveDate(todayTashkent());
     form.reset({
@@ -85,25 +112,36 @@ export function CompensationRuleDialog({
       value: '',
       effectiveFrom: tashkentToUtcIso(todayTashkent(), '00:00'),
     });
-  }, [open, doctorUserId]);
+  }, [open, doctorUserId, rule]);
 
   const mutation = useMutation({
-    mutationFn: (values: CompensationRuleUpsertInput) => staffApi.createRule(values),
+    mutationFn: (values: CompensationRuleUpsertInput) => {
+      const body = {
+        type: values.type,
+        value: values.value,
+        serviceId: scope === 'service' ? values.serviceId : null,
+        serviceCategoryId: scope === 'category' ? values.serviceCategoryId : null,
+        effectiveFrom: values.effectiveFrom,
+      };
+      if (rule) return staffApi.updateRule(rule.id, body);
+      return staffApi.createRule({
+        doctorUserId: values.doctorUserId,
+        type: values.type,
+        value: values.value,
+        serviceId: scope === 'service' ? values.serviceId : undefined,
+        serviceCategoryId: scope === 'category' ? values.serviceCategoryId : undefined,
+        effectiveFrom: values.effectiveFrom,
+      });
+    },
     onSuccess: () => {
-      toast.success(t('compensation.created'));
+      toast.success(isEdit ? t('compensation.updated') : t('compensation.created'));
       void queryClient.invalidateQueries({ queryKey: ['staff', 'compensation-rules'] });
       onOpenChange(false);
     },
     onError: errorToast,
   });
 
-  const onSubmit = form.handleSubmit((values) =>
-    mutation.mutate({
-      ...values,
-      serviceId: scope === 'service' ? values.serviceId : undefined,
-      serviceCategoryId: scope === 'category' ? values.serviceCategoryId : undefined,
-    }),
-  );
+  const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
 
   const type = form.watch('type');
   const serviceId = form.watch('serviceId');
@@ -113,7 +151,9 @@ export function CompensationRuleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('compensation.addTitle')}</DialogTitle>
+          <DialogTitle>
+            {isEdit ? t('compensation.editTitle') : t('compensation.addTitle')}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">

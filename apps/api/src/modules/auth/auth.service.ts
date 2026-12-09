@@ -775,9 +775,10 @@ export class AuthService {
       where: { id: user.id },
       data: { passwordHash: await argon2.hash(input.newPassword, ARGON2_OPTS) },
     });
-    // Remote-logout every other device; the current session stays alive.
+    // Password change ends every live session — including this one. The client
+    // must clear its token and send the user back to login.
     await this.prisma.unscoped.authSession.updateMany({
-      where: { userId: user.id, id: { not: user.sessionId }, revokedAt: null },
+      where: { userId: user.id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
 
@@ -785,7 +786,7 @@ export class AuthService {
       action: AuditAction.UPDATE,
       entity: 'User',
       entityId: user.id,
-      after: { passwordChanged: true, otherSessionsRevoked: true },
+      after: { passwordChanged: true, allSessionsRevoked: true },
     });
     return { changed: true };
   }

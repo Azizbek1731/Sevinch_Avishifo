@@ -1,6 +1,7 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import {
+  approveLabOrderSchema,
   createLabOrderSchema,
   createLabTestSchema,
   enterLabResultsSchema,
@@ -24,6 +25,7 @@ export class LabTestQueryDto extends createZodDto(labTestQuerySchema) {}
 export class CreateLabOrderDto extends createZodDto(createLabOrderSchema) {}
 export class UpdateLabOrderStatusDto extends createZodDto(updateLabOrderStatusSchema) {}
 export class EnterLabResultsDto extends createZodDto(enterLabResultsSchema) {}
+export class ApproveLabOrderDto extends createZodDto(approveLabOrderSchema) {}
 export class LabOrderQueryDto extends createZodDto(labOrderQuerySchema) {}
 export class UpdateLabOrderContextDto extends createZodDto(updateLabOrderContextSchema) {}
 export class LabCatalogQueryDto extends createZodDto(labCatalogQuerySchema) {}

@@ -223,6 +223,17 @@ export const staffApi = {
     api.get<CompensationRuleRow[]>('/compensation-rules', { doctorUserId, limit: 100 }),
   createRule: (body: CompensationRuleUpsertInput) =>
     api.post<CompensationRuleRow>('/compensation-rules', body),
+  updateRule: (
+    id: string,
+    body: {
+      type?: CompensationType;
+      value?: MoneyString;
+      serviceId?: string | null;
+      serviceCategoryId?: string | null;
+      effectiveFrom?: string;
+      effectiveTo?: string | null;
+    },
+  ) => api.patch<CompensationRuleRow>(`/compensation-rules/${id}`, body),
   deleteRule: (id: string) => api.delete<{ id: string }>(`/compensation-rules/${id}`),
 
   // payroll accruals

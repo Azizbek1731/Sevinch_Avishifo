@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { localizedText } from '@/lib/localized';
 import { ApiError } from '@/lib/api-client';
 import { Link } from '@/i18n/routing';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -29,9 +30,15 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { billingApi, type PatientOutstanding } from '../api';
-import { useApiErrorToast, useInvalidateBilling } from '../hooks';
+import { useApiErrorToast, useInvalidateBilling, usePermission } from '../hooks';
 import { inputTiyin, needsOpenShift } from '../payment-methods';
 import { PaymentSplit, splitTotalTiyin } from './payment-split';
+
+function isCancelableInvoice(invoice: { status: string; paidTotal: string }): boolean {
+  return (
+    (invoice.status === 'DRAFT' || invoice.status === 'ISSUED') && toTiyin(invoice.paidTotal) === 0n
+  );
+}
 
 function hasUncertainCheckoutResult(error: unknown): boolean {
   return (
@@ -80,6 +87,7 @@ export function PatientPayDialog({
         ) : query.data ? (
           <PatientPaymentForm
             data={query.data}
+            onClose={onClose}
             onPaid={onPaid}
             setBusy={setBusy}
             refresh={() => query.refetch()}
@@ -94,17 +102,21 @@ export function PatientPayDialog({
 
 function PatientPaymentForm({
   data,
+  onClose,
   onPaid,
   setBusy,
   refresh,
 }: {
   data: PatientOutstanding;
+  onClose: () => void;
   onPaid: (checkoutId: string) => void;
   setBusy: (busy: boolean) => void;
   refresh: () => Promise<unknown>;
 }) {
   const t = useTranslations('billing');
+  const tc = useTranslations('common');
   const locale = useLocale();
+  const can = usePermission();
   const errorToast = useApiErrorToast();
   const invalidate = useInvalidateBilling();
   const branchId = useAuthStore((state) => state.activeBranchId);
@@ -114,6 +126,7 @@ function PatientPaymentForm({
   const [payments, setPayments] = useState<PaymentPart[]>([
     { method: PaymentMethod.CASH, amount: '0.00' },
   ]);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const request = useRef<{ fingerprint: string; key: string } | null>(null);
   const submitting = useRef(false);
   const uncertainRequest = useRef<PatientCheckoutInput | null>(null);
@@ -124,6 +137,11 @@ function PatientPaymentForm({
   });
 
   const chosen = data.invoices.filter((invoice) => selected.has(invoice.id));
+  const cancelable = useMemo(
+    () => data.invoices.filter((invoice) => selected.has(invoice.id) && isCancelableInvoice(invoice)),
+    [data.invoices, selected],
+  );
+  const canCancelInvoices = can('invoices.cancel') && cancelable.length > 0 && !recoveryInput;
   const due = fromTiyin(chosen.reduce((value, invoice) => value + toTiyin(invoice.due), 0n));
   const payingTiyin = splitTotalTiyin(payments);
   const paying = fromTiyin(payingTiyin > 0n ? payingTiyin : 0n);
@@ -167,6 +185,23 @@ function PatientPaymentForm({
       submitting.current = false;
       setBusy(false);
     },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      for (const invoice of cancelable) {
+        await billingApi.cancelInvoice(invoice.id);
+      }
+      return cancelable.length;
+    },
+    onSuccess: (count) => {
+      invalidate();
+      setCancelOpen(false);
+      toast.success(t('checkout.cancelDone', { count }));
+      onClose();
+    },
+    onError: errorToast,
+    onSettled: () => setBusy(false),
   });
 
   const canSubmit =
@@ -328,12 +363,33 @@ function PatientPaymentForm({
         disabled={mutation.isPending || !!recoveryInput || !chosen.length}
         allowPartial
       />
-      <DialogFooter>
+      <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-between">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className={
+            canCancelInvoices
+              ? 'w-full text-destructive hover:bg-destructive/10 hover:text-destructive sm:w-auto'
+              : 'w-full sm:w-auto'
+          }
+          onClick={() => {
+            if (canCancelInvoices) setCancelOpen(true);
+            else onClose();
+          }}
+          disabled={mutation.isPending || cancelMutation.isPending}
+        >
+          {tc('cancel')}
+        </Button>
         <Button
           size="lg"
-          className="w-full"
+          className="w-full sm:flex-1"
           onClick={submit}
-          disabled={mutation.isPending || (!recoveryInput && !canSubmit)}
+          disabled={
+            mutation.isPending ||
+            cancelMutation.isPending ||
+            (!recoveryInput && !canSubmit)
+          }
         >
           {mutation.isPending
             ? t('pay.paying')
@@ -344,6 +400,24 @@ function PatientPaymentForm({
                 : t('checkout.payAndPrint')}
         </Button>
       </DialogFooter>
+      <ConfirmDialog
+        open={cancelOpen}
+        onOpenChange={(open) => {
+          if (!cancelMutation.isPending) setCancelOpen(open);
+        }}
+        title={t('checkout.cancelTitle')}
+        description={t('checkout.cancelDesc', {
+          count: cancelable.length,
+          name: data.patient.fullName,
+        })}
+        confirmLabel={t('detail.cancel')}
+        cancelLabel={t('void.cancel')}
+        destructive
+        onConfirm={() => {
+          setBusy(true);
+          cancelMutation.mutate();
+        }}
+      />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { ResultPdfService, type PdfLocale, type ResultPdfData } from './result-p
 import { DocumentsService } from '../patients/documents.service';
 import { ResultsService } from './results.service';
 import {
+  ApproveLabOrderDto,
   CreateLabOrderDto,
   CreateLabTestDto,
   EnterLabResultsDto,
@@ -204,13 +205,23 @@ export class LabOrdersController {
     return this.results.enterResults(itemId, dto, user);
   }
 
+  @Post(':id/reopen')
+  @RequirePermissions('lab.results.approve')
+  reopen(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<Record<string, unknown>> {
+    return this.lab.reopenForAmend(id, user.id);
+  }
+
   @Post(':id/approve')
   @RequirePermissions('lab.results.approve')
   approve(
     @Param('id') id: string,
+    @Body() dto: ApproveLabOrderDto,
     @CurrentUser() user: AuthUser,
   ): Promise<Record<string, unknown>> {
-    return this.lab.approve(id, user.id);
+    return this.lab.approve(id, user.id, dto);
   }
 
   @Post(':id/deliver')

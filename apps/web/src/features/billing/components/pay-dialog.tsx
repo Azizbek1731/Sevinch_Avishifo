@@ -166,11 +166,21 @@ export function PayDialog({ open, onOpenChange, invoice, onPaid }: PayDialogProp
           {amountTiyin !== null && amountTiyin > (inputTiyin(invoice.due) ?? 0n) ? (
             <p className="text-sm text-destructive">{t('pay.exceedsDue')}</p>
           ) : null}
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full sm:w-auto"
+              onClick={() => onOpenChange(false)}
+              disabled={mutation.isPending}
+            >
+              {t('detail.cancel')}
+            </Button>
             <Button
               type="submit"
               size="lg"
-              className="w-full"
+              className="w-full sm:flex-1"
               disabled={mutation.isPending || unbalanced || amountInvalid || shiftBlocked}
             >
               {mutation.isPending ? t('pay.paying') : t('pay.submit')}

@@ -167,7 +167,13 @@
     "email": "Email",
     "password": "Password",
     "newPassword": "New password (optional)",
+    "confirmPassword": "Confirm password",
     "passwordHint": "At least 8 characters",
+    "passwordMismatch": "Passwords do not match",
+    "resetPassword": "Reset password",
+    "resetPasswordTitle": "Reset password",
+    "resetPasswordDesc": "Set a new password for {name}. Sessions signed in with the old password will be closed.",
+    "passwordReset": "Password updated",
     "role": "Role",
     "roles": {
       "CLINIC_OWNER": "Clinic owner",

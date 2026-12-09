@@ -167,7 +167,13 @@
     "email": "Email",
     "password": "Parol",
     "newPassword": "Yangi parol (ixtiyoriy)",
+    "confirmPassword": "Parolni tasdiqlang",
     "passwordHint": "Kamida 8 ta belgi",
+    "passwordMismatch": "Parollar mos kelmadi",
+    "resetPassword": "Parolni tiklash",
+    "resetPasswordTitle": "Parolni tiklash",
+    "resetPasswordDesc": "{name} uchun yangi parol belgilang. Eski parol bilan ochilgan sessiyalar yopiladi.",
+    "passwordReset": "Parol yangilandi",
     "role": "Lavozim",
     "roles": {
       "CLINIC_OWNER": "Klinika egasi",

@@ -18,5 +18,16 @@
     "needsTelegram": "Link Telegram first — otherwise the code has nowhere to arrive."
   },
   "enabledToast": "Two-step sign-in enabled",
-  "disabledToast": "Two-step sign-in disabled"
+  "disabledToast": "Two-step sign-in disabled",
+  "password": {
+    "title": "Change password",
+    "description": "Saving a new password closes sessions on every device — you will need to sign in again.",
+    "confirm": "Confirm new password",
+    "hint": "At least 8 characters",
+    "mismatch": "Passwords do not match",
+    "currentRequired": "Enter your current password",
+    "submit": "Update password",
+    "saving": "Saving…",
+    "changed": "Password updated. Please sign in again."
+  }
 }

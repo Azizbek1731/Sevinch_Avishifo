@@ -35,6 +35,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useEnumLabel } from '@/hooks/use-enum-label';
+import { useRouter } from '@/i18n/routing';
+import { forceLogoutLocal } from '@/lib/force-logout';
 import { useAuthStore } from '@/stores/auth-store';
 import { emptyToUndefined, settingsApi, type UserRow } from '../api';
 import { useApiErrorToast } from '../hooks';
@@ -56,6 +58,8 @@ export function UserDialog({ open, onOpenChange, user }: UserDialogProps) {
   const errorToast = useApiErrorToast();
   const queryClient = useQueryClient();
   const branches = useAuthStore((s) => s.branches);
+  const selfId = useAuthStore((s) => s.user?.id);
+  const router = useRouter();
   const isEdit = user !== null;
 
   const form = useForm<CreateUserInput>({
@@ -105,10 +109,14 @@ export function UserDialog({ open, onOpenChange, user }: UserDialogProps) {
       }
       return settingsApi.createUser(values);
     },
-    onSuccess: () => {
+    onSuccess: async (_response, values) => {
       void queryClient.invalidateQueries({ queryKey: ['users'] });
       toast.success(isEdit ? t('users.updated') : t('users.created'));
       onOpenChange(false);
+      if (user && user.id === selfId && values.password) {
+        await forceLogoutLocal();
+        router.replace('/login');
+      }
     },
     onError: errorToast,
   });

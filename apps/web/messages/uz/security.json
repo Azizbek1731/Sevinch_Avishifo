@@ -18,5 +18,16 @@
     "needsTelegram": "Buni yoqish uchun avval Telegramni ulang — aks holda kod keladigan joy bo‘lmaydi."
   },
   "enabledToast": "Ikki bosqichli kirish yoqildi",
-  "disabledToast": "Ikki bosqichli kirish o‘chirildi"
+  "disabledToast": "Ikki bosqichli kirish o‘chirildi",
+  "password": {
+    "title": "Parolni o‘zgartirish",
+    "description": "Yangi parol saqlangach barcha qurilmalardagi sessiyalar yopiladi — qayta kirish kerak bo‘ladi.",
+    "confirm": "Yangi parolni tasdiqlang",
+    "hint": "Kamida 8 ta belgi",
+    "mismatch": "Parollar mos kelmadi",
+    "currentRequired": "Joriy parolni kiriting",
+    "submit": "Parolni yangilash",
+    "saving": "Saqlanmoqda…",
+    "changed": "Parol yangilandi. Qayta kiring."
+  }
 }

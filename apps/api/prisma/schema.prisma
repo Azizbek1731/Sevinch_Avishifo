@@ -2035,6 +2035,9 @@ model LabOrder {
   ambulatoryCommissionPercent Decimal? @db.Decimal(5, 2)
   collectedAt        DateTime?           @db.Timestamptz(6)
   deliveredAt        DateTime?           @db.Timestamptz(6)
+  /// Snapshot of signed results taken when the lab desk reopens an order to amend.
+  /// Cleared after the amendment is finalized with a reason.
+  amendBefore        Json?
   createdAt          DateTime            @default(now()) @db.Timestamptz(6)
   updatedAt          DateTime            @updatedAt @db.Timestamptz(6)
 
@@ -2043,6 +2046,7 @@ model LabOrder {
   ambulatoryCase AmbulatoryCase?   @relation(fields: [ambulatoryCaseId], references: [id])
   items          LabOrderItem[]
   attachments    PatientDocument[]
+  amendments     LabOrderAmendment[]
 
   @@unique([clinicId, orderNumber])
   @@index([clinicId, branchId, status])
@@ -2094,6 +2098,22 @@ model LabResultValue {
   parameter LabTestParameter @relation(fields: [parameterId], references: [id])
 
   @@unique([resultId, parameterId])
+}
+
+/// Audited correction after a signed (or delivered) lab report was reopened.
+model LabOrderAmendment {
+  id        String   @id @default(uuid(7))
+  clinicId  String
+  orderId   String
+  authorId  String
+  /// { before, after } result snapshots
+  diff      Json
+  reason    String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  order LabOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, orderId])
 }
 
 // ============================================================ INVENTORY (M10, Phase 4 — schema only)

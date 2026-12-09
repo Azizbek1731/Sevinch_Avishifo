@@ -194,6 +194,9 @@ export function VisitForm({ visitId }: { visitId: string }) {
     due === 0n &&
     !orderUnavailable;
   const canConfirmEmpty = hasContent || emptyReason.trim().length >= 3;
+  const unsavedDot = (
+    <span aria-hidden className="ml-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-500" />
+  );
 
   return (
     <div className="space-y-4">
@@ -347,11 +350,26 @@ export function VisitForm({ visitId }: { visitId: string }) {
       ) : (
         <Tabs defaultValue="exam" className="space-y-4">
           <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
-            <TabsTrigger value="exam">{t('tabs.exam')}</TabsTrigger>
-            <TabsTrigger value="rx">{t('tabs.rx')}</TabsTrigger>
-            <TabsTrigger value="referrals">{t('tabs.referrals')}</TabsTrigger>
+            <TabsTrigger value="exam">
+              {t('tabs.exam')}
+              {soapDirty || vitalsDirty || dxDirty ? unsavedDot : null}
+            </TabsTrigger>
+            <TabsTrigger value="rx">
+              {t('tabs.rx')}
+              {rxDirty ? unsavedDot : null}
+            </TabsTrigger>
+            <TabsTrigger value="referrals">
+              {t('tabs.referrals')}
+              {referralDirty ? unsavedDot : null}
+            </TabsTrigger>
           </TabsList>
-          <TabsContent value="exam" className="mt-0 space-y-4">
+          {/* Panels stay mounted: an unmounted section forgets its unsaved edits,
+              which would let "Tasdiqlash" confirm the visit without them. */}
+          <TabsContent
+            value="exam"
+            forceMount
+            className="mt-0 space-y-4 data-[state=inactive]:hidden"
+          >
             <VitalsForm
               key={`vitals-${visit.id}`}
               visitId={visit.id}
@@ -436,7 +454,7 @@ export function VisitForm({ visitId }: { visitId: string }) {
               </CardContent>
             </Card>
           </TabsContent>
-          <TabsContent value="rx" className="mt-0">
+          <TabsContent value="rx" forceMount className="mt-0 data-[state=inactive]:hidden">
             <PrescriptionsSection
               visitId={visit.id}
               prescriptions={visit.prescriptions}
@@ -446,7 +464,11 @@ export function VisitForm({ visitId }: { visitId: string }) {
               onUnsavedChange={setRxDirty}
             />
           </TabsContent>
-          <TabsContent value="referrals" className="mt-0">
+          <TabsContent
+            value="referrals"
+            forceMount
+            className="mt-0 data-[state=inactive]:hidden"
+          >
             <ReferralsSection
               visitId={visit.id}
               referrals={visit.referrals}

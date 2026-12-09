@@ -1,14 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { useSearchParams } from 'next/navigation';
-import { Footprints, Percent, Plus, Search } from 'lucide-react';
+import { Footprints, Percent, Plus, Search, Trash2 } from 'lucide-react';
 import { formatUZS } from '@avishifo/shared';
 import { formatTz, todayTashkent } from '@/lib/dates';
 import { Link, useRouter } from '@/i18n/routing';
 import { PageHeader } from '@/components/page-header';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -33,6 +35,7 @@ import {
 } from '@/components/ui/table';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useAuthStore } from '@/stores/auth-store';
+import { useApiErrorToast } from '@/features/services/hooks';
 import { clinicalOrdersApi } from '@/features/clinical-orders/api';
 import { isUziSpecialty } from '@/features/clinical-orders/doctor-matching';
 import { AdmitPickerDialog } from '@/features/admissions/components/admit-picker-dialog';
@@ -112,9 +115,15 @@ function MonthSummary() {
 
 function CasesTab({ onOpen }: { onOpen: (() => void) | null }) {
   const t = useTranslations('ambulatory');
+  const tc = useTranslations('common');
+  const can = usePermissions();
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const errorToast = useApiErrorToast();
   const branchId = useAuthStore((s) => s.activeBranchId);
   const isDoctor = useAuthStore((s) => s.user?.role === 'DOCTOR');
+  const canRemove = can('ambulatory.write');
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const [status, setStatus] = useState<AmbulatoryStatus | typeof ALL>('OPEN');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -152,6 +161,20 @@ function CasesTab({ onOpen }: { onOpen: (() => void) | null }) {
   });
   const rows = query.data ?? [];
   const filtered = Boolean(search || doctorId !== ALL || from || to || status !== 'OPEN');
+  const removing = rows.find((row) => row.id === removingId);
+  const remove = useMutation({
+    mutationFn: (id: string) => ambulatoryApi.remove(id),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: ['ambulatory'] });
+      toast.success(
+        res.data.invoicedKept > 0
+          ? t('detail.removedKeptInvoiced', { count: res.data.invoicedKept })
+          : t('detail.removed'),
+      );
+      setRemovingId(null);
+    },
+    onError: errorToast,
+  });
 
   return (
     <div className="space-y-4">
@@ -265,6 +288,7 @@ function CasesTab({ onOpen }: { onOpen: (() => void) | null }) {
                       <TableHead className="text-right">{t('table.commission')}</TableHead>
                     </>
                   ) : null}
+                  {canRemove ? <TableHead className="w-12" /> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -329,6 +353,23 @@ function CasesTab({ onOpen }: { onOpen: (() => void) | null }) {
                         </TableCell>
                       </>
                     ) : null}
+                    {canRemove ? (
+                      <TableCell className="text-right">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          aria-label={t('detail.remove')}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setRemovingId(row.id);
+                          }}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               </TableBody>
@@ -336,6 +377,25 @@ function CasesTab({ onOpen }: { onOpen: (() => void) | null }) {
           </CardContent>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={removingId !== null}
+        onOpenChange={(open) => {
+          if (!open && !remove.isPending) setRemovingId(null);
+        }}
+        title={t('detail.removeTitle')}
+        description={
+          removing
+            ? `${removing.number} · ${removing.patient?.fullName ?? '—'}\n${t('detail.removeHint')}`
+            : t('detail.removeHint')
+        }
+        confirmLabel={t('detail.remove')}
+        cancelLabel={tc('cancel')}
+        destructive
+        onConfirm={() => {
+          if (removingId) remove.mutate(removingId);
+        }}
+      />
     </div>
   );
 }

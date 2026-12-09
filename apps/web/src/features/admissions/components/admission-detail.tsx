@@ -9,6 +9,7 @@ import { formatTz } from '@/lib/dates';
 import { Link, useRouter } from '@/i18n/routing';
 import { useSearchParams } from 'next/navigation';
 import { usePermissions } from '@/hooks/use-permissions';
+import { useAuthStore } from '@/stores/auth-store';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -77,6 +78,7 @@ export function AdmissionDetail({ admissionId }: { admissionId: string }) {
   const tc = useTranslations('common');
   const ts = useTranslations('surgeries');
   const can = usePermissions();
+  const isDoctor = useAuthStore((s) => s.user?.role === 'DOCTOR');
   const router = useRouter();
   const queryClient = useQueryClient();
   const errorToast = useApiErrorToast();
@@ -144,6 +146,7 @@ export function AdmissionDetail({ admissionId }: { admissionId: string }) {
 
   const closed = a.status === 'DISCHARGED';
   const canWrite = can('admissions.write') && !closed;
+  const canRemove = can('admissions.write') && !isDoctor;
   const field = (key: string) => (v: string) => save.mutate({ [key]: v });
 
   return (
@@ -195,16 +198,14 @@ export function AdmissionDetail({ admissionId }: { admissionId: string }) {
               {t('discharge')}
             </Button>
           ) : null}
-          {/* For the stay opened on the wrong patient, or the duplicate opened
-              because the first attempt looked like it had failed. */}
-          {can('admissions.force') ? (
+          {canRemove ? (
             <Button
-              variant="ghost"
-              size="icon"
+              variant="outline"
+              className="text-destructive hover:text-destructive"
               onClick={() => setRemoveOpen(true)}
-              aria-label={t('remove')}
             >
-              <Trash2 className="h-4 w-4 text-destructive" />
+              <Trash2 className="mr-2 h-4 w-4" />
+              {t('remove')}
             </Button>
           ) : null}
         </div>

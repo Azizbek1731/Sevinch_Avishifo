@@ -31,8 +31,11 @@ import { useApiErrorToast, useInvalidateBilling } from '../hooks';
  */
 export function VoidPaymentButton({
   payment,
+  labeled = false,
 }: {
   payment: { id: string; amount: string; method: string };
+  /** Cashier desk: show the word "Bekor qilish", not only a trash icon. */
+  labeled?: boolean;
 }) {
   const t = useTranslations('billing');
   const errorToast = useApiErrorToast();
@@ -53,15 +56,28 @@ export function VoidPaymentButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => setOpen(true)}
-        aria-label={t('void.action')}
-      >
-        <Trash2 className="h-4 w-4 text-destructive" />
-      </Button>
+      {labeled ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+          onClick={() => setOpen(true)}
+        >
+          <Trash2 className="h-4 w-4" />
+          {t('void.action')}
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => setOpen(true)}
+          aria-label={t('void.action')}
+        >
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      )}
 
       <AlertDialog open={open} onOpenChange={(o) => !o && setOpen(false)}>
         <AlertDialogContent>

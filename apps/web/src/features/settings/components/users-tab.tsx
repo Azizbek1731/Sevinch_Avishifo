@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import type { ColumnDef } from '@tanstack/react-table';
-import { MoreHorizontal, Plus, Search, ShieldCheck, UserPen } from 'lucide-react';
+import { KeyRound, MoreHorizontal, Plus, Search, ShieldCheck, UserPen } from 'lucide-react';
 import { toast } from 'sonner';
 import { UserStatus, staffRoleSchema } from '@avishifo/shared';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,7 @@ import { useEnumLabel } from '@/hooks/use-enum-label';
 import { settingsApi, type UserRow } from '../api';
 import { useApiErrorToast, useHasPermission } from '../hooks';
 import { PermissionsDialog } from './permissions-dialog';
+import { ResetPasswordDialog } from './reset-password-dialog';
 import { UserDialog } from './user-dialog';
 
 const ALL = 'ALL';
@@ -52,6 +53,8 @@ export function UsersTab() {
   const [editingUser, setEditingUser] = useState<UserRow | null>(null);
   const [permissionsUser, setPermissionsUser] = useState<UserRow | null>(null);
   const [permissionsOpen, setPermissionsOpen] = useState(false);
+  const [resetPasswordUser, setResetPasswordUser] = useState<UserRow | null>(null);
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
   const [statusChange, setStatusChange] = useState<{ user: UserRow; status: UserStatus } | null>(
     null,
   );
@@ -150,6 +153,15 @@ export function UsersTab() {
                       >
                         <ShieldCheck className="h-4 w-4" />
                         {t('users.permissions')}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setResetPasswordUser(user);
+                          setResetPasswordOpen(true);
+                        }}
+                      >
+                        <KeyRound className="h-4 w-4" />
+                        {t('users.resetPassword')}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       {user.status !== UserStatus.ACTIVE ? (
@@ -268,6 +280,14 @@ export function UsersTab() {
         open={permissionsOpen}
         onOpenChange={setPermissionsOpen}
         user={permissionsUser}
+      />
+      <ResetPasswordDialog
+        open={resetPasswordOpen}
+        onOpenChange={(open) => {
+          setResetPasswordOpen(open);
+          if (!open) setResetPasswordUser(null);
+        }}
+        user={resetPasswordUser}
       />
       <ConfirmDialog
         open={statusChange !== null}

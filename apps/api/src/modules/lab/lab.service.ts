@@ -309,6 +309,7 @@ export class LabService {
         : null,
       status: o.status,
       canWork,
+      amending: o.amendBefore != null,
       settleAtDischarge: inpatient && !isLabInvoicePaid(o.invoice),
       billing: o.invoice
         ? {
@@ -1191,8 +1192,68 @@ export class LabService {
     return this.getOrder(id);
   }
 
-  async approve(id: string, actorUserId: string): Promise<Record<string, unknown>> {
+  /**
+   * Reopen a signed/delivered order so the desk can correct mistakes.
+   * Results unlock (status → RESULTED); a reason is required on the next approve.
+   */
+  async reopenForAmend(id: string, actorUserId: string): Promise<Record<string, unknown>> {
+    const beforeStatus = await this.prisma.db.$transaction(async (tx) => {
+      await lockLabOrder(tx, id);
+      const current = await this.requireOrder(id, tx);
+      if (
+        current.status !== LabOrderStatus.APPROVED &&
+        current.status !== LabOrderStatus.DELIVERED
+      ) {
+        throw new AppException(
+          ErrorCode.LAB_INVALID_TRANSITION,
+          'Only signed or delivered results can be reopened for amendment',
+          409,
+        );
+      }
+      if (current.amendBefore != null) {
+        throw new AppException(
+          ErrorCode.LAB_INVALID_TRANSITION,
+          'This order is already open for amendment',
+          409,
+        );
+      }
+      const snapshot = this.snapshotResults(current);
+      await tx.labResult.updateMany({
+        where: { orderItem: { orderId: id } },
+        data: { approvedById: null, approvedAt: null },
+      });
+      await tx.labOrder.update({
+        where: { id },
+        data: {
+          status: LabOrderStatus.RESULTED,
+          deliveredAt: null,
+          amendBefore: toJson(snapshot),
+        },
+      });
+      return current.status;
+    });
+    await this.audit.log({
+      action: AuditAction.UPDATE,
+      entity: 'LabOrder',
+      entityId: id,
+      before: { status: beforeStatus },
+      after: {
+        status: LabOrderStatus.RESULTED,
+        reopenedForAmend: true,
+        reopenedById: actorUserId,
+      },
+    });
+    await this.emitOrderUpdated(id);
+    return this.getOrder(id);
+  }
+
+  async approve(
+    id: string,
+    actorUserId: string,
+    dto: { reason?: string } = {},
+  ): Promise<Record<string, unknown>> {
     const approvedAt = new Date();
+    const clinicId = TenantContext.requireClinicId();
     const order = await this.prisma.db.$transaction(async (tx) => {
       await lockLabOrder(tx, id);
       const current = await this.requireOrder(id, tx);
@@ -1207,32 +1268,80 @@ export class LabService {
           409,
         );
       }
+      const amending = current.amendBefore != null;
+      const reason = dto.reason?.trim() ?? '';
+      if (amending && reason.length < 3) {
+        throw new AppException(
+          ErrorCode.VALIDATION_ERROR,
+          'Amendment reason is required (at least 3 characters)',
+          400,
+        );
+      }
+      if (amending) {
+        const after = this.snapshotResults(current);
+        await tx.labOrderAmendment.create({
+          data: {
+            clinicId,
+            orderId: id,
+            authorId: actorUserId,
+            reason,
+            diff: toJson({ before: current.amendBefore, after }),
+          },
+        });
+      }
       await tx.labResult.updateMany({
         where: { orderItem: { orderId: id } },
         data: { approvedById: actorUserId, approvedAt },
       });
-      await tx.labOrder.update({ where: { id }, data: { status: LabOrderStatus.APPROVED } });
-      return current;
+      await tx.labOrder.update({
+        where: { id },
+        data: {
+          status: LabOrderStatus.APPROVED,
+          amendBefore: Prisma.DbNull,
+        },
+      });
+      return { current, amending, reason };
     });
     await this.audit.log({
-      action: AuditAction.UPDATE,
+      action: order.amending ? AuditAction.AMEND : AuditAction.UPDATE,
       entity: 'LabOrder',
       entityId: id,
-      before: { status: order.status },
+      before: { status: order.current.status },
       after: {
         status: LabOrderStatus.APPROVED,
         approvedById: actorUserId,
         approvedAt: approvedAt.toISOString(),
+        ...(order.amending ? { amendmentReason: order.reason } : {}),
       },
     });
     await this.emitOrderUpdated(id);
     await this.notifications.enqueueEvent({
       event: NotificationEvent.LAB_RESULT_READY,
-      clinicId: TenantContext.requireClinicId(),
-      patientId: order.patientId,
-      vars: { patient_name: order.patient.fullName, order_number: order.orderNumber },
+      clinicId,
+      patientId: order.current.patientId,
+      vars: {
+        patient_name: order.current.patient.fullName,
+        order_number: order.current.orderNumber,
+      },
     });
     return this.getOrder(id);
+  }
+
+  private snapshotResults(order: LabOrderDetailRow): Record<string, unknown> {
+    return {
+      status: order.status,
+      items: order.items.map((item) => ({
+        orderItemId: item.id,
+        labTestId: item.labTestId,
+        note: item.result?.note ?? null,
+        reportDocumentId: item.result?.reportDocumentId ?? null,
+        values: (item.result?.values ?? []).map((value) => ({
+          parameterId: value.parameterId,
+          value: value.value,
+          flag: value.flag,
+        })),
+      })),
+    };
   }
 
   async deliver(id: string): Promise<Record<string, unknown>> {

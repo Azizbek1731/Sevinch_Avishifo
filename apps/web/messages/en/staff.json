@@ -141,7 +141,9 @@
     "open": "Open",
     "add": "Add rule",
     "addTitle": "New compensation rule",
+    "editTitle": "Edit compensation rule",
     "created": "Rule added",
+    "updated": "Rule updated",
     "deleted": "Rule deleted",
     "deleteTitle": "Delete rule",
     "deleteDescription": "This compensation rule will be deleted. Continue?",
@@ -179,6 +181,7 @@
   "actions": {
     "cancel": "Cancel",
     "save": "Save",
+    "edit": "Edit",
     "delete": "Delete"
   },
   "form": {

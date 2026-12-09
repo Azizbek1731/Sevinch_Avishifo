@@ -118,9 +118,12 @@ export class AdmissionsController {
 
   /** Remove a stay opened by mistake. Billed money is kept — see remove(). */
   @Delete(':id')
-  @RequirePermissions('admissions.force')
-  remove(@Param('id') id: string): Promise<{ id: string; invoicedKept: number }> {
-    return this.admissions.remove(id);
+  @RequirePermissions('admissions.write')
+  remove(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<{ id: string; invoicedKept: number }> {
+    return this.admissions.remove(id, user);
   }
 
   @Post(':id/discharge')

@@ -150,6 +150,8 @@ export interface LabOrderItem {
 
 export interface LabOrderDetail {
   canWork: boolean;
+  /** True while a signed report is reopened for correction (reason required on finalize). */
+  amending?: boolean;
   settleAtDischarge?: boolean;
   billing: LabBilling | null;
   id: string;

@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { BedDouble, Download, Loader2, Plus, Search } from 'lucide-react';
+import { BedDouble, Download, Loader2, Plus, Search, Trash2 } from 'lucide-react';
 import { formatTz, todayTashkent } from '@/lib/dates';
 import { Link, useRouter } from '@/i18n/routing';
 import { PageHeader } from '@/components/page-header';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,10 +54,14 @@ function downloadBlob(blob: Blob, filename: string): void {
 /** The ward: who is in a bed right now, and who has been discharged. */
 export function AdmissionsPage() {
   const t = useTranslations('admissions');
+  const tc = useTranslations('common');
   const can = usePermissions();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const errorToast = useApiErrorToast();
   const branchId = useAuthStore((s) => s.activeBranchId);
+  const isDoctor = useAuthStore((s) => s.user?.role === 'DOCTOR');
+  const canRemove = can('admissions.write') && !isDoctor;
   const [status, setStatus] = useState<'ACTIVE' | 'DISCHARGED' | typeof ALL>(ALL);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -67,6 +72,7 @@ export function AdmissionsPage() {
   const [admittedTo, setAdmittedTo] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [admitting, setAdmitting] = useState<{ id: string; fullName: string } | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
@@ -105,6 +111,20 @@ export function AdmissionsPage() {
   });
 
   const rows = query.data ?? [];
+  const removing = rows.find((row) => row.id === removingId);
+  const remove = useMutation({
+    mutationFn: (id: string) => admissionsApi.remove(id),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: ['admissions'] });
+      toast.success(
+        res.data.invoicedKept > 0
+          ? t('removedKeptInvoiced', { count: res.data.invoicedKept })
+          : t('removed'),
+      );
+      setRemovingId(null);
+    },
+    onError: errorToast,
+  });
 
   return (
     <div className="space-y-4">
@@ -251,6 +271,7 @@ export function AdmissionsPage() {
                   <TableHead>{t('table.place')}</TableHead>
                   <TableHead>{t('table.admitted')}</TableHead>
                   <TableHead>{t('table.days')}</TableHead>
+                  {canRemove ? <TableHead className="w-12" /> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -289,6 +310,23 @@ export function AdmissionsPage() {
                       <TableCell>
                         <Badge variant="outline">{days}</Badge>
                       </TableCell>
+                      {canRemove ? (
+                        <TableCell className="text-right">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            aria-label={t('remove')}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setRemovingId(a.id);
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      ) : null}
                     </TableRow>
                   );
                 })}
@@ -297,6 +335,25 @@ export function AdmissionsPage() {
           </CardContent>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={removingId !== null}
+        onOpenChange={(open) => {
+          if (!open && !remove.isPending) setRemovingId(null);
+        }}
+        title={t('removeTitle')}
+        description={
+          removing
+            ? `${removing.historyNumber} · ${removing.patient?.fullName ?? '—'}\n${t('removeHint')}`
+            : t('removeHint')
+        }
+        confirmLabel={t('remove')}
+        cancelLabel={tc('cancel')}
+        destructive
+        onConfirm={() => {
+          if (removingId) remove.mutate(removingId);
+        }}
+      />
 
       <AdmitPickerDialog
         open={pickerOpen}
